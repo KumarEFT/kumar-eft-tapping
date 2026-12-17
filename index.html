@@ -115,4 +115,50 @@ function exportData(){let data={checkins,sessions,journals};let blob=new Blob([J
 renderEmotions();renderPoints();renderPractices();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js");
 </script>
+<!-- Kumar EFT Guided Female Voice -->
+<div id="eftVoice" style="background:#f5f5ff;padding:18px;border-radius:16px;margin:16px 0;text-align:center;">
+  <h2>🌸 Your EFT Guide</h2>
+  <p>Take a gentle moment for yourself.</p>
+  <button onclick="eftSpeak()" style="background:#7656a8;color:white;padding:13px 22px;border:0;border-radius:25px;font-size:16px;">
+    ▶ Start Guided Voice
+  </button>
+  <button onclick="speechSynthesis.cancel()" style="padding:13px;border-radius:25px;margin:6px;">
+    ■ Stop
+  </button>
+  <p id="eftVoiceStatus">Your guided practice is ready.</p>
+</div>
+
+<script>
+function eftSpeak() {
+  if (!('speechSynthesis' in window)) {
+    document.getElementById('eftVoiceStatus').textContent =
+      'Voice guidance is not supported in this browser.';
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const words = "Welcome to Kumar EFT Tapping. Take a slow, gentle breath. Notice how you are feeling right now. There is no need to judge your feelings. Repeat after me. Even though I feel this emotion, I deeply and completely accept myself. Take another gentle breath. You are giving yourself permission to heal, one moment at a time.";
+
+  const voice = new SpeechSynthesisUtterance(words);
+  voice.rate = 0.85;
+  voice.pitch = 1.1;
+
+  const voices = speechSynthesis.getVoices();
+  const female = voices.find(v =>
+    /female|samantha|zira|karen|victoria/i.test(v.name)
+  );
+
+  if (female) voice.voice = female;
+
+  voice.onend = () => {
+    document.getElementById('eftVoiceStatus').textContent =
+      'Your practice is complete. Well done!';
+  };
+
+  speechSynthesis.speak(voice);
+  document.getElementById('eftVoiceStatus').textContent =
+    'Your guided practice has started.';
+}
+</script>
 </body></html>
