@@ -195,9 +195,13 @@ function eftSpeak() {
 </section>
 
 <script>
+JavaScript
+
 let eftStep = 0;
 let eftRound = 1;
-let eftIntensity = 8;
+let eftIntensity = 0;
+let eftStarted = false;
+let eftFinished = false;
 
 const eftPoints = [
   "Eyebrow",
@@ -212,54 +216,123 @@ const eftPoints = [
 
 function eftSay(message) {
   if (!("speechSynthesis" in window)) return;
+
   speechSynthesis.cancel();
+
   const voice = new SpeechSynthesisUtterance(message);
   voice.rate = 0.85;
   voice.pitch = 1.1;
+
   speechSynthesis.speak(voice);
 }
 
-function startProgressiveEFT() {
-  const feeling = document.getElementById("eftFeeling").value.trim();
-  eftIntensity = Number(document.getElementById("eftInitial").value);
+function eftReminder(feeling, round) {
+  const words = {
+    anxious: "anxiousness",
+    worried: "worry",
+    scared: "fear",
+    terrified: "fear",
+    panicky: "panic",
+    angry: "anger",
+    sad: "sadness",
+    lonely: "loneliness",
+    frustrated: "frustration",
+    overwhelmed: "overwhelm",
+    tense: "tension"
+  };
 
-  if (!feeling || eftIntensity < 1 || eftIntensity > 10) {
-    alert("Enter a feeling and a rating from 1 to 10.");
+  const emotion = words[feeling.toLowerCase()] || feeling;
+
+  if (round === 1) return "this " + emotion;
+  if (round === 2) return "this remaining " + emotion;
+  if (round === 3) return "this slight " + emotion;
+
+  return "whatever " + emotion + " is still present";
+}
+
+function startProgressiveEFT() {
+  const feeling = document
+    .getElementById("eftFeeling").value.trim();
+
+  const rating = Number(
+    document.getElementById("eftInitial").value
+  );
+
+  if (!feeling || !Number.isInteger(rating) ||
+      rating < 1 || rating > 10) {
+    alert("Enter a feeling and an intensity from 1 to 10.");
     return;
   }
 
+  eftIntensity = rating;
   eftStep = 0;
   eftRound = 1;
+  eftStarted = true;
+  eftFinished = false;
 
-  const message = "Notice your " + feeling +
-    ". Your starting intensity is " + eftIntensity +
-    " out of 10. Tap the Karate Chop point three times and say: Even though I feel " +
-    feeling + ", I deeply and completely accept myself.";
+  const setup =
+    "Notice your " + feeling + ". Your starting intensity is " +
+    rating + " out of 10. " +
+    "Tap gently on your Karate Chop point. " +
+    "Repeat three times after me. " +
+    "Even though I feel " + feeling +
+    ", I deeply and completely accept myself. " +
+    "Even though I feel " + feeling +
+    ", I deeply and completely accept myself. " +
+    "Even though I feel " + feeling +
+    ", I deeply and completely accept myself. " +
+    "Take a gentle breath. When you are ready, press Next Step.";
 
-  document.getElementById("eftGuidance").textContent = message;
-  eftSay(message);
+  document.getElementById("eftGuidance").textContent = setup;
+  eftSay(setup);
 }
 
 function nextEFTStep() {
-  const feeling = document.getElementById("eftFeeling").value.trim();
-
-  if (!feeling || !eftIntensity) {
-    alert("Please start your session first.");
+  if (!eftStarted) {
+    alert("Please start your EFT session first.");
     return;
   }
 
+  if (eftFinished) {
+    alert("You have completed all four rounds. Please reassess.");
+    return;
+  }
+
+  const feeling = document
+    .getElementById("eftFeeling").value.trim();
+
   let message;
 
-  if (eftStep < 8) {
-    message = eftPoints[eftStep] + ". This " + feeling + ".";
+  if (eftStep < eftPoints.length) {
+
+    const reminder = eftReminder(feeling, eftRound);
+
+    message = eftPoints[eftStep] +
+      ". Tap gently here and repeat: " +
+      reminder + ".";
+
     eftStep++;
+
   } else if (eftRound < 4) {
+
     eftRound++;
     eftStep = 0;
-    message = "Round " + eftRound + ". Take a breath. Continue tapping. " +
-      "This " + feeling + ".";
+
+    message = "Take a gentle breath. " +
+      "You are beginning round " + eftRound +
+      ". Continue tapping. " +
+      "Your reminder phrase is: " +
+      eftReminder(feeling, eftRound) +
+      ". Start at the eyebrow point.";
+
   } else {
-    message = "You have completed four rounds. Pause and reassess your feelings.";
+
+    eftFinished = true;
+
+    message = "Beautiful work. You have completed four rounds. " +
+      "Take a slow breath. Notice how you feel now. " +
+      "Please enter your new intensity rating and reassess.";
+
   }
 
   document.getElementById("eftGuidance").textContent = message;
@@ -267,37 +340,55 @@ function nextEFTStep() {
 }
 
 function reassessEFT() {
-  const feeling = document.getElementById("eftFeeling").value.trim();
-  const newRating = Number(document.getElementById("eftNewRating").value);
+  if (!eftStarted) {
+    alert("Please start your EFT session first.");
+    return;
+  }
 
-  if (!Number.isInteger(newRating) || newRating < 0 || newRating > 10) {
+  if (!eftFinished) {
+    alert("Please complete your four tapping rounds first.");
+    return;
+  }
+
+  const feeling = document
+    .getElementById("eftFeeling").value.trim();
+
+  const newRating = Number(
+    document.getElementById("eftNewRating").value
+  );
+
+  if (!Number.isInteger(newRating) ||
+      newRating < 0 || newRating > 10) {
     alert("Enter a rating from 0 to 10.");
     return;
   }
 
-  eftIntensity = newRating;
+  const difference = eftIntensity - newRating;
 
-  let phrase = feeling;
+  let result = "Your starting intensity was " +
+    eftIntensity + " out of 10. Your new intensity is " +
+    newRating + " out of 10. ";
 
-  if (newRating >= 8) {
-    phrase = "this intense " + feeling;
-  } else if (newRating >= 5) {
-    phrase = "this " + feeling;
-  } else if (newRating >= 2) {
-    phrase = "this remaining " + feeling;
-  } else if (newRating === 1) {
-    phrase = "this slight remaining " + feeling;
+  if (difference > 0) {
+    result += "Your intensity has decreased by " +
+      difference + " points. Well done.";
+  } else if (difference === 0) {
+    result += "Your intensity has stayed the same. " +
+      "Be gentle with yourself.";
   } else {
-    phrase = "any remaining " + feeling;
+    result += "Your intensity has increased. " +
+      "Pause and take care of yourself.";
   }
 
-  const message = "Your new intensity is " + newRating +
-    " out of 10. Try the reminder phrase: " + phrase +
-    ". Continue only if you feel comfortable.";
+  const phrase = eftReminder(feeling, 4);
 
-  document.getElementById("eftResult").textContent = message;
-  document.getElementById("eftGuidance").textContent = message;
-  eftSay(message);
+  result += " Your remaining reminder phrase is: " +
+    phrase + ". Continue only if comfortable.";
+
+  document.getElementById("eftResult").textContent = result;
+  document.getElementById("eftGuidance").textContent = result;
+
+  eftSay(result);
 }
 </script>
 <!-- END PROGRESSIVE EFT SESSION -->
